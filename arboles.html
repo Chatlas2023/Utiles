@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Árboles</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            line-height: 1.6;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background-color: #1e1e1e;
+            padding: 10px 15px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        h1 {
+            color: #4fc3f7;
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        
+        .version {
+            color: #888;
+            font-size: 12px;
+            font-style: italic;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 10px;
+            margin-top: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+        
+        #map {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+        }
+        
+        .info-window {
+            color: #121212;
+            padding: 4px 3px;
+            max-width: 240px;
+            margin: -2px;
+        }
+        
+        .info-window h3 {
+            color: #2d5016;
+            margin-bottom: 3px;
+            font-size: 16px; 
+            line-height: 1.1;
+        }
+        
+        .info-window p {
+            margin-bottom: 2px;
+            font-size: 13px;
+            line-height: 1.1;
+        }
+        
+        .stats-window {
+            color: #121212;
+            padding: 3px 2px;
+            max-width: 240px;
+            max-height: 260px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 4px;
+            font-size: 13px;
+            margin: -2px;
+        }
+        
+        .stats-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1px;
+            padding: 2px 1px;
+            border-radius: 2px;
+            background-color: #f8f9fa;
+            min-height: 16px;
+        }
+        
+        .stats-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 4px;
+            border: 1px solid white;
+            flex-shrink: 0;
+        }
+        
+        .stats-text {
+            flex: 1;
+            font-size: 12px;
+            line-height: 1.1;
+            padding: 0;
+        }
+        
+        .stats-count {
+            font-weight: bold;
+            color: #2d5016;
+            font-size: 11px;
+            margin-left: 2px;
+            white-space: nowrap;
+            padding: 0;
+        }
+        
+        .other-species {
+            margin-top: 1px;
+            font-size: 11px;
+            color: #666;
+            display: flex;
+            align-items: center;
+        }
+        
+        .other-species-icon {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #666666;
+            margin-right: 4px;
+            border: 1px solid white;
+            flex-shrink: 0;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+        
+        .mode-toggle {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 30, 30, 0.9);
+            padding: 8px 20px;
+            border-radius: 25px;
+            z-index: 1000;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .mode-toggle button {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 6px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            height: 32px;
+            min-width: 140px;
+            white-space: nowrap;
+        }
+        
+        .mode-toggle button.active {
+            background: #4fc3f7;
+            color: #121212;
+        }
+
+        /* Estilos para los íconos personalizados */
+        .tree-icon {
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Selector de mapas simplificado - solo ícono */
+        .map-layer-control {
+            position: absolute;
+            top: 80px;
+            left: 15px;
+            z-index: 1000;
+            background: rgba(30, 30, 30, 0.9);
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .map-layer-control a {
+            display: block;
+            width: 35px;
+            height: 35px;
+            line-height: 35px;
+            text-align: center;
+            text-decoration: none;
+            color: white;
+            font-size: 18px;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .map-layer-control a:hover {
+            background: rgba(79, 195, 247, 0.3);
+        }
+        
+        /* Estilo para el popup desplazado a la derecha */
+        .leaflet-popup {
+            margin-left: 100px;
+        }
+        
+        .leaflet-popup-content-wrapper {
+            border-radius: 4px;
+            padding: 1px !important;
+        }
+        
+        .leaflet-popup-content {
+            margin: 2px 4px !important;
+            line-height: 1.1 !important;
+        }
+        
+        /* Triángulo inferior izquierdo */
+        .leaflet-popup-tip-container {
+            left: 15px !important;
+        }
+        
+        .total-trees {
+            background-color: #e8f5e9;
+            margin-bottom: 2px;
+            padding: 3px 0;
+            border-radius: 2px;
+            text-align: center;
+            font-weight: bold;
+            color: #2d5016;
+            font-size: 13px;
+            line-height: 1.1;
+        }
+        
+        /* Override máximo de Leaflet */
+        .leaflet-container .leaflet-popup-content {
+            margin: 3px 5px !important;
+        }
+        
+        /* Estilos para el filtro de especies */
+        .species-filter-control {
+            position: absolute;
+            top: 80px;
+            left: 60px;
+            z-index: 1000;
+            background: rgba(30, 30, 30, 0.9);
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        .species-filter-button {
+            display: block;
+            width: auto;
+            height: 35px;
+            line-height: 35px;
+            text-align: center;
+            text-decoration: none;
+            color: #4fc3f7; /* Color más destacado */
+            font-size: 14px;
+            font-weight: 600; /* Texto más grueso */
+            border-radius: 5px;
+            transition: background-color 0.2s;
+            padding: 0 15px;
+            white-space: nowrap;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            text-shadow: 0 0 8px rgba(79, 195, 247, 0.5); /* Efecto de brillo */
+        }
+        
+        .species-filter-button:hover {
+            background: rgba(79, 195, 247, 0.3);
+            color: #ffffff;
+        }
+        
+        .species-filter-button.active {
+            background: rgba(79, 195, 247, 0.5);
+            color: #ffffff;
+            text-shadow: 0 0 12px rgba(79, 195, 247, 0.8);
+        }
+        
+        .species-filter-panel {
+            position: absolute;
+            top: 40px;
+            left: 0;
+            background: rgba(30, 30, 30, 0.95);
+            border-radius: 5px;
+            padding: 15px;
+            width: 320px;
+            height: 480px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+        }
+        
+        .species-filter-panel.show {
+            display: flex;
+        }
+        
+        .species-list-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+        
+        .species-list {
+            list-style: none;
+        }
+        
+        .species-item {
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            padding: 4px 5px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            min-height: 28px;
+        }
+        
+        .species-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .species-checkbox {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+        
+        .species-name {
+            font-size: 14px;
+            color: #e0e0e0;
+        }
+        
+        .filter-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid #444;
+        }
+        
+        .filter-action-button {
+            background: #4fc3f7;
+            color: #121212;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            flex: 1;
+            margin: 0 5px;
+        }
+        
+        .filter-action-button:hover {
+            background: #29b6f6;
+        }
+        
+        .filter-action-button.clear {
+            background: #f44336;
+            color: white;
+        }
+        
+        .filter-action-button.clear:hover {
+            background: #e53935;
+        }
+        
+        .selected-count {
+            font-size: 13px;
+            color: #4fc3f7;
+            margin-bottom: 10px;
+            text-align: center;
+            padding: 5px;
+            background: rgba(79, 195, 247, 0.1);
+            border-radius: 3px;
+        }
+        
+.search-species {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: #2a2a2a; /* Fondo más claro que el original */
+    color: #ffffff; /* Texto blanco para mejor contraste */
+    font-size: 14px;
+}
+
+.search-species:focus {
+    outline: none;
+    border-color: #4fc3f7;
+    background: #333333; /* Fondo ligeramente más claro al enfocar */
+    color: #ffffff;
+}
+
+.search-species::placeholder {
+    color: #b0b0b0; /* Color del placeholder más visible */
+}
+        
+        /* Estilos para el control de radio */
+        .radius-control {
+            position: absolute;
+            top: 80px;
+            left: 205px;
+            z-index: 1000;
+            background: rgba(30, 30, 30, 0.9);
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        .radius-button {
+            display: block;
+            width: auto;
+            height: 35px;
+            line-height: 35px;
+            text-align: center;
+            text-decoration: none;
+            color: white;
+            font-size: 14px;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+            padding: 0 15px;
+            white-space: nowrap;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+        
+        .radius-button:hover {
+            background: rgba(79, 195, 247, 0.3);
+        }
+        
+        .radius-button.active {
+            background: rgba(79, 195, 247, 0.5);
+        }
+        
+        .radius-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(30, 30, 30, 0.95);
+            border-radius: 5px;
+            padding: 15px;
+            width: 240px; /* Un poco más ancho para el nuevo radio */
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1001;
+        }
+        
+        .radius-panel.show {
+            display: block;
+        }
+        
+        .radius-options {
+            list-style: none;
+            margin-bottom: 15px;
+        }
+        
+        .radius-item {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            cursor: pointer;
+        }
+        
+        .radius-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .radius-item.selected {
+            background: rgba(79, 195, 247, 0.2);
+        }
+        
+        .radius-radio {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+        
+        .radius-label {
+            font-size: 14px;
+            color: #e0e0e0;
+            flex: 1;
+        }
+        
+        .radius-value {
+            font-size: 14px;
+            color: #4fc3f7;
+            font-weight: bold;
+        }
+        
+        .radius-actions {
+            display: flex;
+            justify-content: center;
+        }
+        
+        .radius-action-button {
+            background: #4fc3f7;
+            color: #121212;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .radius-action-button:hover {
+            background: #29b6f6;
+        }
+        
+        /* Estilos para las etiquetas de árboles con efecto de halo */
+        .tree-label {
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+            margin-left: 8px;
+            text-shadow: 
+                -1px -1px 0 #000,
+                1px -1px 0 #000,
+                -1px 1px 0 #000,
+                1px 1px 0 #000,
+                0 0 4px rgba(0,0,0,0.8);
+            color: white;
+            padding: 1px 3px;
+        }
+    </style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Mapa de Árboles <span class="version">Ver: 3.4</span></h1>
+            <div class="subtitle">Fuente: Mapa de Arbolado Urbano https://buenosaires.gob.ar/</div>
+        </header>
+        
+        <div id="map"></div>
+    </div>
+
+    <!-- Selector de mapas simplificado - solo ícono -->
+    <div class="map-layer-control">
+        <a href="#" title="Cambiar tipo de mapa" id="layerToggleButton">🌍</a>
+    </div>
+    
+    <!-- Filtro de especies -->
+    <div class="species-filter-control">
+        <button id="speciesFilterButton" class="species-filter-button">Filtro por Especie</button>
+        <div id="speciesFilterPanel" class="species-filter-panel">
+            <input type="text" id="searchSpecies" class="search-species" placeholder="Buscar especie...">
+            <div class="selected-count" id="selectedCount">0 especies seleccionadas</div>
+            <div class="species-list-container">
+                <ul id="speciesList" class="species-list">
+                    <!-- Las especies se cargarán dinámicamente -->
+                </ul>
+            </div>
+            <div class="filter-actions">
+                <button id="applyFilter" class="filter-action-button">Aplicar Filtro</button>
+                <button id="clearFilter" class="filter-action-button clear">Limpiar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Control de radio -->
+    <div class="radius-control">
+        <button id="radiusButton" class="radius-button">Radio de Búsqueda</button>
+        <div id="radiusPanel" class="radius-panel">
+            <ul class="radius-options">
+                <li class="radius-item" data-value="100">
+                    <input type="radio" name="radius" class="radius-radio" id="radius100" value="100">
+                    <label class="radius-label" for="radius100">Radio pequeño</label>
+                    <span class="radius-value">100m</span>
+                </li>
+                <li class="radius-item" data-value="200">
+                    <input type="radio" name="radius" class="radius-radio" id="radius200" value="200" checked>
+                    <label class="radius-label" for="radius200">Radio mediano</label>
+                    <span class="radius-value">200m</span>
+                </li>
+                <li class="radius-item" data-value="500">
+                    <input type="radio" name="radius" class="radius-radio" id="radius500" value="500">
+                    <label class="radius-label" for="radius500">Radio grande</label>
+                    <span class="radius-value">500m</span>
+                </li>
+                <li class="radius-item" data-value="1000">
+                    <input type="radio" name="radius" class="radius-radio" id="radius1000" value="1000">
+                    <label class="radius-label" for="radius1000">Radio muy grande</label>
+                    <span class="radius-value">1000m</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="mode-toggle">
+        <button id="mode-gps" onclick="cambiarModo('gps')" class="active">Usar mi ubicación</button>
+        <button id="mode-tap" onclick="cambiarModo('tap')">Tocar en el mapa</button>
+    </div>
+
+    <div id="loading" class="loading">Cargando datos de árboles...</div>
+
+    <script>
+        // Variables globales
+        let mapaInicializado = false;
+        let radioActual = 200;
+        let userLat, userLng;
+        let userMarker;
+        let circle;
+        let modoActual = 'gps';
+        let datosArboles = [];
+        let estadisticasActuales = [];
+        let mapaActual = 'calles';
+        let capaCalles, capaSatelite;
+        let especiesDisponibles = [];
+        let especiesSeleccionadas = [];
+        let filtroActivo = false;
+        let currentCenter = null;
+        let treeMarkers = [];
+        let treeLabels = [];
+        let statsMarker = null;
+        let labelsVisible = false;
+
+        const coloresEspecies = [
+            '#4CAF50', // Verde esmeralda
+            '#2196F3', // Azul intenso
+            '#FF9800', // Naranja
+            '#9C27B0', // Púrpura
+            '#F44336', // Rojo coral
+            '#00BCD4', // Cian / turquesa
+            '#E91E63', // Rosa / magenta
+            '#795548', // Marrón
+            '#3F51B5', // Índigo
+            '#CDDC39', // Lima
+            '#009688', // Verde azulado (teal)
+            '#FFC107', // Ámbar
+            '#673AB7', // Violeta profundo
+            '#FF5722', // Naranja rojizo
+            '#607D8B'  // Azul grisáceo
+        ];
+
+        const layerIcons = ['🌍', '🛰️'];
+        let currentLayerIndex = 0;
+        // Función para calcular el nivel de zoom basado en el radio
+function calcularZoomParaRadio(radio) {
+    // Niveles de zoom aproximados para diferentes radios en metros
+    const zoomLevels = {
+        100: 18,   // Muy cercano
+        200: 17,   // Cercano  
+        500: 16,   // Medio
+        1000: 15   // Amplio
+    };
+    
+    return zoomLevels[radio] || 16; // Valor por defecto
+}
+        // Función para debug - muestra en consola qué archivos se están cargando
+        function debugLog(message) {
+            console.log(`[DEBUG] ${message}`);
+        }
+
+        // Función para cambiar entre capas de mapa
+        function cambiarMapa() {
+            currentLayerIndex = (currentLayerIndex + 1) % layerIcons.length;
+            const selectedLayer = currentLayerIndex === 0 ? 'calles' : 'satelite';
+            document.getElementById('layerToggleButton').textContent = layerIcons[currentLayerIndex];
+            
+            if (selectedLayer === 'calles') {
+                map.removeLayer(capaSatelite);
+                map.addLayer(capaCalles);
+                mapaActual = 'calles';
+            } else if (selectedLayer === 'satelite') {
+                map.removeLayer(capaCalles);
+                map.addLayer(capaSatelite);
+                mapaActual = 'satelite';
+            }
+        }
+
+        // Función para crear íconos de árboles
+        function crearIconoEspecie(indiceColor) {
+            const color = coloresEspecies[indiceColor % coloresEspecies.length] || '#4CAF50';
+            return L.divIcon({
+                className: 'tree-icon',
+                html: `<div style="background-color: ${color}; width: 100%; height: 100%; border-radius: 50%;"></div>`,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+        }
+
+        function crearIconoOtrasEspecies() {
+            return L.divIcon({
+                className: 'tree-icon',
+                html: `<div style="background-color: #cccccc; width: 100%; height: 100%; border-radius: 50%;"></div>`,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+        }
+
+        // Función para crear etiquetas de árboles con efecto de halo
+        function crearEtiquetaArbol(especie) {
+            return L.divIcon({
+                className: 'tree-label',
+                html: especie,
+                iconSize: [150, 20],
+                iconAnchor: [0, 10]
+            });
+        }
+
+        // Función para calcular estadísticas de especies
+        function calcularEstadisticas(arboles) {
+            const conteoEspecies = {};
+            
+            arboles.forEach(arbol => {
+                const especie = (propiedades.Nombre || propiedades.especie || 'Desconocida').trim();
+                const indiceColor = mapaEspeciesColor[especie];
+                conteoEspecies[especieLimpia] = (conteoEspecies[especieLimpia] || 0) + 1;
+            });
+            
+            const especiesOrdenadas = Object.entries(conteoEspecies)
+                .sort((a, b) => b[1] - a[1])
+            
+            return especiesOrdenadas;
+        }
+
+        // Función para crear popup de estadísticas
+        function crearPopupEstadisticas(estadisticas, totalArboles) {
+            let contenido = `<div class="stats-window">`;
+            
+            if (totalArboles === 0) {
+                contenido += `<div class="total-trees">Cero árboles encontrados</div>`;
+            } else {
+                contenido += `<div class="total-trees">${totalArboles} árboles encontrados</div>`;
+                
+                estadisticas.forEach(([especie, cantidad], index) => {
+                    const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
+                    const porcentaje = ((cantidad / totalArboles) * 100).toFixed(0);
+                    
+                    let nombreEspecie = especie;
+                    if (especie.length > 22) {
+                        nombreEspecie = especie.substring(0, 22) + '...';
+                    }
+                    
+                    contenido += `
+                        <div class="stats-item">
+                            <div class="stats-icon" style="background-color: ${color};"></div>
+                            <div class="stats-text">${nombreEspecie}</div>
+                            <div class="stats-count">${cantidad} (${porcentaje}%)</div>
+                        </div>
+                    `;
+                });
+            }
+            
+            contenido += `</div>`;
+            return contenido;
+        }
+                
+                if (porcentajeOtras > 0 && totalArboles > 0) {
+                    contenido += `
+                        <div class="stats-item">
+                            <div class="other-species-icon"></div>
+                            <div class="stats-text">Otras especies</div>
+                            <div class="stats-count">${cantidadOtras} (${porcentajeOtras.toFixed(0)}%)</div>
+                        </div>
+                    `;
+                }
+            }
+            
+            contenido += `</div>`;
+            return contenido;
+        }
+
+        // Función para calcular distancia entre dos puntos
+        function calcularDistancia(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Función para centrar el mapa con desplazamiento
+        function centrarMapaConDesplazamiento(lat, lng) {
+            const currentZoom = map.getZoom();
+            map.setView([lat, lng], currentZoom, {
+                animate: false
+            });
+            
+            setTimeout(() => {
+                const currentCenter = map.getCenter();
+                if (Math.abs(currentCenter.lat - lat) > 0.0001 || Math.abs(currentCenter.lng - lng) > 0.0001) {
+                    map.setView([lat, lng], currentZoom, {
+                        animate: true,
+                        duration: 0.3
+                    });
+                }
+            }, 10);
+        }
+
+        // Función para cambiar entre modos de ubicación
+        function cambiarModo(modo) {
+            modoActual = modo;
+            
+            document.getElementById('mode-gps').classList.toggle('active', modo === 'gps');
+            document.getElementById('mode-tap').classList.toggle('active', modo === 'tap');
+            
+            if (modo === 'gps') {
+                obtenerUbicacionGPS();
+            } else {
+                if (userMarker) map.removeLayer(userMarker);
+                if (circle) map.removeLayer(circle);
+            }
+        }
+
+        // Función para obtener ubicación GPS
+        function obtenerUbicacionGPS() {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            loading.textContent = 'Obteniendo tu ubicación...';
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        userLat = position.coords.latitude;
+                        userLng = position.coords.longitude;
+                        
+                        map.setView([userLat, userLng], 18);
+                        
+                        if (userMarker) map.removeLayer(userMarker);
+                        userMarker = L.marker([userLat, userLng])
+                            .addTo(map)
+                            .bindPopup('<div class="info-window"><h3>Tu ubicación</h3><p>Estás aquí</p></div>')
+                            .openPopup();
+
+                        cargarArbolesCercanos(userLat, userLng);
+                        
+                        mapaInicializado = true;
+                        loading.style.display = 'none';
+                    },
+                    function(error) {
+                        loading.style.display = 'none';
+                        userLat = -34.6037;
+                        userLng = -58.3816;
+                        map.setView([userLat, userLng], 15);
+                        cargarArbolesCercanos(userLat, userLng);
+                    }
+                );
+            } else {
+                loading.style.display = 'none';
+                userLat = -34.6037;
+                userLng = -58.3816;
+            }
+        }
+
+        // Función para cargar datos de árboles
+        async function cargarDatosArboles() {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            loading.textContent = 'Cargando datos de árboles...';
+            
+            datosArboles = [];
+            let archivosCargados = 0;
+            
+            for (let i = 1; i <= 15; i++) {
+                try {
+                    const response = await fetch(`arbolado_comuna_${i}.geojson`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.features && data.features.length > 0) {
+                            // Usar las coordenadas correctas de Lat/Long
+                            data.features.forEach(feature => {
+                                feature.properties.comuna = i;
+                                
+                                // REEMPLAZAR las coordenadas del geometry con las correctas de las propiedades
+                                if (feature.properties.Lat !== undefined && feature.properties.Long !== undefined) {
+                                    feature.geometry.coordinates = [
+                                        feature.properties.Long,  // longitud
+                                        feature.properties.Lat    // latitud
+                                    ];
+                                }
+                            });
+                            
+                            datosArboles = datosArboles.concat(data.features);
+                            archivosCargados++;
+                            debugLog(`Comuna ${i} cargada: ${data.features.length} árboles`);
+                        }
+                    } else {
+                        debugLog(`Archivo arbolado_comuna_${i}.geojson no encontrado`);
+                    }
+                } catch (error) {
+                    debugLog(`Error cargando comuna ${i}: ${error}`);
+                }
+            }
+            
+            debugLog(`Total de árboles cargados: ${datosArboles.length} de ${archivosCargados} archivos`);
+            
+            loading.style.display = 'none';
+            return datosArboles;
+        }
+
+        // Función para cargar y mostrar árboles cercanos - MODIFICADA
+        function cargarArbolesCercanos(lat, lng) {
+            const loading = document.getElementById('loading');
+            loading.style.display = 'block';
+            loading.textContent = 'Buscando árboles cercanos...';
+
+            debugLog(`Buscando árboles cerca de: ${lat}, ${lng} con radio: ${radioActual}m`);
+
+            // Limpiar el círculo anterior y crear uno nuevo (siempre visible)
+            if (circle) map.removeLayer(circle);
+            circle = L.circle([lat, lng], {
+                color: '#4fc3f7',
+                fillColor: '#4fc3f7',
+                fillOpacity: 0.1,
+                radius: radioActual
+            }).addTo(map);
+
+            // Filtrar árboles cercanos
+            let arbolesCercanos = datosArboles.filter(feature => {
+                const coordenadas = feature.geometry?.coordinates || [];
+                if (coordenadas.length < 2) return false;
+                
+                const arbolLng = coordenadas[0];
+                const arbolLat = coordenadas[1];
+                
+                const distancia = calcularDistancia(lat, lng, arbolLat, arbolLng);
+                return distancia <= radioActual;
+            });
+
+            debugLog(`Árboles encontrados en el radio: ${arbolesCercanos.length}`);
+
+            // Aplicar filtro de especies si está activo
+            if (filtroActivo && especiesSeleccionadas.length > 0) {
+                arbolesCercanos = arbolesCercanos.filter(feature => {
+                    const especie = feature.properties?.Nombre || feature.properties?.especie || 'Desconocida';
+                    const especieLimpia = especie.trim();
+                    return especiesSeleccionadas.includes(especieLimpia);
+                });
+                debugLog(`Árboles después del filtro: ${arbolesCercanos.length}`);
+            }
+
+            estadisticasActuales = calcularEstadisticas(arbolesCercanos);
+
+            // Limpiar marcadores anteriores (excepto el marcador del usuario)
+            limpiarMarcadoresArboles();
+
+            // Crear mapa de especies a índices de color
+            const mapaEspeciesColor = {};
+            estadisticasActuales.forEach(([especie], index) => {
+                mapaEspeciesColor[especie] = index;
+            });
+
+            // Crear marcadores con íconos por especie
+            arbolesCercanos.forEach(feature => {
+                const coordenadas = feature.geometry.coordinates;
+                const propiedades = feature.properties || {};
+                const especie = propiedades.Nombre || propiedades.especie || 'Desconocida';
+                
+                const lngArbol = coordenadas[0];
+                const latArbol = coordenadas[1];
+                
+                const indiceColor = mapaEspeciesColor[especie];
+                let icono;
+                
+                if (indiceColor !== undefined) {
+                    icono = crearIconoEspecie(indiceColor);
+                } else {
+                    icono = crearIconoOtrasEspecies();
+                }
+                
+                const marker = L.marker([latArbol, lngArbol], { icon: icono }).addTo(map);
+                treeMarkers.push(marker);
+                
+                const popupContent = `
+                    <div class="info-window">
+                        <h3>${especie}</h3>
+                        ${propiedades.Dir ? `<p><strong>Dirección:</strong> ${propiedades.Dir}</p>` : ''}
+                        ${propiedades.comuna ? `<p><strong>Comuna:</strong> ${propiedades.comuna}</p>` : ''}
+                    </div>
+                `;
+                
+                marker.on('click', function(e) {
+                    centrarMapaConDesplazamiento(latArbol, lngArbol);
+                });
+                
+                marker.bindPopup(popupContent);
+                
+                // Crear etiqueta para el árbol
+                const label = L.marker([latArbol, lngArbol], {
+                    icon: crearEtiquetaArbol(especie),
+                    interactive: false
+                });
+                treeLabels.push(label);
+                
+                // Mostrar u ocultar etiqueta según el zoom actual
+                actualizarVisibilidadEtiquetas();
+            });
+
+            // Crear marcador de estadísticas en el centro (siempre visible)
+            if (statsMarker) map.removeLayer(statsMarker);
+            statsMarker = L.marker([lat, lng]).addTo(map);
+            const statsPopupContent = crearPopupEstadisticas(estadisticasActuales, arbolesCercanos.length);
+            statsMarker.bindPopup(statsPopupContent).openPopup();
+            
+            statsMarker.on('click', function(e) {
+                centrarMapaConDesplazamiento(lat, lng);
+            });
+
+            loading.style.display = 'none';
+        }
+
+        // Función para limpiar marcadores de árboles
+        function limpiarMarcadoresArboles() {
+            treeMarkers.forEach(marker => {
+                map.removeLayer(marker);
+            });
+            treeMarkers = [];
+            
+            treeLabels.forEach(label => {
+                map.removeLayer(label);
+            });
+            treeLabels = [];
+            
+            if (statsMarker) {
+                map.removeLayer(statsMarker);
+                statsMarker = null;
+            }
+        }
+
+        // Función para actualizar la visibilidad de las etiquetas según el zoom
+        function actualizarVisibilidadEtiquetas() {
+            // Calcular metros por píxel para determinar el nivel de zoom
+            const zoom = map.getZoom();
+            const metersPerPixel = 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, zoom);
+            const mapWidthMeters = map.getSize().x * metersPerPixel;
+            
+            // Mostrar etiquetas si el ancho del mapa es menor a 100m
+            const shouldShowLabels = mapWidthMeters < 100;
+            
+            if (shouldShowLabels !== labelsVisible) {
+                labelsVisible = shouldShowLabels;
+                
+                if (labelsVisible) {
+                    // Mostrar todas las etiquetas
+                    treeLabels.forEach(label => {
+                        map.addLayer(label);
+                    });
+                } else {
+                    // Ocultar todas las etiquetas
+                    treeLabels.forEach(label => {
+                        map.removeLayer(label);
+                    });
+                }
+            }
+        }
+
+        // Funciones para el filtro de especies
+        function actualizarListaEspecies() {
+            const speciesList = document.getElementById('speciesList');
+            const searchTerm = document.getElementById('searchSpecies').value.toLowerCase();
+            
+            speciesList.innerHTML = '';
+            
+            const especiesFiltradas = especiesDisponibles.filter(especie => 
+                especie.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(
+                    searchTerm.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                )
+            );
+            
+            especiesFiltradas.forEach(especie => {
+                const li = document.createElement('li');
+                li.className = 'species-item';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'species-checkbox';
+                checkbox.value = especie;
+                checkbox.checked = especiesSeleccionadas.includes(especie);
+                checkbox.addEventListener('change', actualizarContadorSeleccionados);
+                
+                const label = document.createElement('span');
+                label.className = 'species-name';
+                label.textContent = especie;
+                
+                li.appendChild(checkbox);
+                li.appendChild(label);
+                speciesList.appendChild(li);
+            });
+            
+            actualizarContadorSeleccionados();
+        }
+
+        function actualizarContadorSeleccionados() {
+            const checkboxes = document.querySelectorAll('.species-checkbox');
+            especiesSeleccionadas = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            
+            document.getElementById('selectedCount').textContent = 
+                `${especiesSeleccionadas.length} especies seleccionadas`;
+        }
+
+        function aplicarFiltro() {
+            const panel = document.getElementById('speciesFilterPanel');
+            panel.classList.remove('show');
+            
+            if (especiesSeleccionadas.length > 0) {
+                filtroActivo = true;
+                document.getElementById('speciesFilterButton').textContent = 'Eliminar Filtros';
+                document.getElementById('speciesFilterButton').classList.add('active');
+                
+                currentCenter = map.getCenter();
+                const currentZoom = map.getZoom();
+                
+                if (currentCenter) {
+                    cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
+                    map.setZoom(currentZoom);
+                } else if (userLat && userLng) {
+                    cargarArbolesCercanos(userLat, userLng);
+                    map.setZoom(currentZoom);
+                }
+            } else {
+                eliminarFiltros();
+            }
+        }
+
+// Función para eliminar filtros sin mostrar el panel
+function eliminarFiltros() {
+    // Cerrar el panel si está abierto
+    const panel = document.getElementById('speciesFilterPanel');
+    panel.classList.remove('show');
+    
+    // ESTABLECER EL RADIO EN 200m ANTES DE REDIBUJAR
+    radioActual = 200;
+    
+    // Actualizar la interfaz del control de radio
+    const radio200 = document.getElementById('radius200');
+    if (radio200) {
+        radio200.checked = true;
+        
+        // Actualizar la selección visual en el panel de radio
+        const radioItems = document.querySelectorAll('.radius-item');
+        radioItems.forEach(item => {
+            item.classList.remove('selected');
+            if (item.querySelector('.radius-radio').value === '200') {
+                item.classList.add('selected');
+            }
+        });
+    }
+    
+    filtroActivo = false;
+    especiesSeleccionadas = [];
+    
+    const checkboxes = document.querySelectorAll('.species-checkbox');
+    checkboxes.forEach(cb => cb.checked = false);
+    
+    document.getElementById('speciesFilterButton').textContent = 'Filtro por Especie';
+    document.getElementById('speciesFilterButton').classList.remove('active');
+    document.getElementById('selectedCount').textContent = '0 especies seleccionadas';
+    
+    const currentZoom = map.getZoom();
+    
+    if (currentCenter) {
+        cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
+        map.setZoom(currentZoom);
+    } else if (userLat && userLng) {
+        cargarArbolesCercanos(userLat, userLng);
+        map.setZoom(currentZoom);
+    }
+}
+
+        function toggleFiltroPanel() {
+            const panel = document.getElementById('speciesFilterPanel');
+            panel.classList.toggle('show');
+            
+            if (panel.classList.contains('show')) {
+                currentCenter = map.getCenter();
+            }
+        }
+
+        // Funciones para el control de radio
+        function toggleRadiusPanel() {
+            const panel = document.getElementById('radiusPanel');
+            panel.classList.toggle('show');
+            
+            if (panel.classList.contains('show')) {
+                currentCenter = map.getCenter();
+                const radioButtons = document.querySelectorAll('.radius-radio');
+                radioButtons.forEach(radio => {
+                    radio.checked = parseInt(radio.value) === radioActual;
+                    const item = radio.closest('.radius-item');
+                    if (radio.checked) {
+                        item.classList.add('selected');
+                    } else {
+                        item.classList.remove('selected');
+                    }
+                });
+            }
+        }
+
+function configurarEventosRadio() {
+    const radioItems = document.querySelectorAll('.radius-item');
+    radioItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const radio = this.querySelector('.radius-radio');
+            radio.checked = true;
+            
+            radioItems.forEach(i => i.classList.remove('selected'));
+            this.classList.add('selected');
+            
+            radioActual = parseInt(radio.value);
+            document.getElementById('radiusPanel').classList.remove('show');
+            
+            // Calcular el zoom apropiado para el radio seleccionado
+            const nuevoZoom = calcularZoomParaRadio(radioActual);
+            
+            // Aplicar el nuevo zoom manteniendo el centro actual
+            if (currentCenter) {
+                map.setView([currentCenter.lat, currentCenter.lng], nuevoZoom);
+                cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
+            } else if (userLat && userLng) {
+                map.setView([userLat, userLng], nuevoZoom);
+                cargarArbolesCercanos(userLat, userLng);
+            } else {
+                // Si no hay centro definido, usar el centro del mapa actual
+                const center = map.getCenter();
+                map.setView([center.lat, center.lng], nuevoZoom);
+                cargarArbolesCercanos(center.lat, center.lng);
+            }
+        });
+    });
+}
+
+        // Inicializar el mapa
+        const map = L.map('map', {
+            zoomControl: false,
+            minZoom: 10,
+            maxZoom: 22,
+            zoomSnap: 0.5,
+            zoomDelta: 0.5,
+            wheelPxPerZoomLevel: 60,
+            maxBoundsViscosity: 0.0,
+            worldCopyJump: true
+        }).setView([-34.6037, -58.3816], 15);
+
+        // Crear capas de mapas
+        capaCalles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            minZoom: 10,
+            maxZoom: 22
+        });
+
+        capaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri, Maxar, Earthstar Geographics',
+            minZoom: 10,
+            maxZoom: 22
+        });
+
+        capaCalles.addTo(map);
+
+        // Evento para tocar en el mapa
+// Evento para tocar en el mapa - MODIFICADO
+map.on('click', function(e) {
+    if (modoActual === 'gps') {
+        cambiarModo('tap');
+    }
+    
+    const lat = e.latlng.lat;
+    const lng = e.latlng.lng;
+    
+    currentCenter = { lat, lng };
+    
+    // Usar el zoom calculado para el radio actual en lugar del zoom actual
+    const zoomApropiado = calcularZoomParaRadio(radioActual);
+    map.setView([lat, lng], zoomApropiado);
+    cargarArbolesCercanos(lat, lng);
+});
+
+        // Evento para detectar cambios de zoom
+        map.on('zoomend', function() {
+            actualizarVisibilidadEtiquetas();
+        });
+
+        // Evento para detectar movimiento del mapa
+        map.on('moveend', function() {
+            actualizarVisibilidadEtiquetas();
+        });
+
+        // Configurar eventos
+        document.getElementById('layerToggleButton').addEventListener('click', function(e) {
+            e.preventDefault();
+            cambiarMapa();
+        });
+
+        document.getElementById('speciesFilterButton').addEventListener('click', toggleFiltroPanel);
+        document.getElementById('applyFilter').addEventListener('click', aplicarFiltro);
+        document.getElementById('clearFilter').addEventListener('click', eliminarFiltros);
+        document.getElementById('searchSpecies').addEventListener('input', actualizarListaEspecies);
+
+        document.getElementById('radiusButton').addEventListener('click', toggleRadiusPanel);
+        configurarEventosRadio();
+
+        // Cerrar los paneles al hacer clic fuera de ellos
+        document.addEventListener('click', function(e) {
+            const speciesPanel = document.getElementById('speciesFilterPanel');
+            const speciesButton = document.getElementById('speciesFilterButton');
+            const radiusPanel = document.getElementById('radiusPanel');
+            const radiusButton = document.getElementById('radiusButton');
+            
+            if (!speciesPanel.contains(e.target) && !speciesButton.contains(e.target)) {
+                speciesPanel.classList.remove('show');
+            }
+            
+            if (!radiusPanel.contains(e.target) && !radiusButton.contains(e.target)) {
+                radiusPanel.classList.remove('show');
+            }
+        });
+
+        // Inicializar la aplicación
+        async function inicializarApp() {
+            debugLog('Inicializando aplicación...');
+            
+            // Cargar datos de árboles primero
+            await cargarDatosArboles();
+            
+            // Extraer especies disponibles
+            const especiesSet = new Set();
+            datosArboles.forEach(feature => {
+                const especie = feature.properties?.Nombre || feature.properties?.especie || 'Desconocida';
+                if (especie) {
+                    const especieLimpia = especie.trim();
+                    especiesSet.add(especieLimpia);
+                }
+            });
+            especiesDisponibles = Array.from(especiesSet).sort();
+            debugLog(`Especies disponibles: ${especiesDisponibles.length}`);
+            
+            actualizarListaEspecies();
+            
+            // Obtener ubicación inicial
+            obtenerUbicacionGPS();
+            
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 100);
+            
+            debugLog('Aplicación inicializada correctamente');
+        }
+
+        // Iniciar la aplicación
+        inicializarApp();
+    </script>
+</body>
+</html>
