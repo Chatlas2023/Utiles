@@ -93,7 +93,7 @@
             color: #121212;
             padding: 3px 2px;
             max-width: 240px;
-            max-height: 260px;
+            max-height: 250px;
             overflow-y: auto;
             background: white;
             border-radius: 4px;
@@ -216,9 +216,10 @@
             background: rgba(79, 195, 247, 0.3);
         }
         
-        /* Estilo para el popup desplazado a la derecha */
+        /* Estilo para el popup desplazado a la derecha y ligeramente hacia abajo */
         .leaflet-popup {
             margin-left: 100px;
+            margin-top: 12px;
         }
         
         .leaflet-popup-content-wrapper {
@@ -589,7 +590,7 @@
         <button id="radiusButton" class="radius-button">Radio de Búsqueda</button>
         <div id="radiusPanel" class="radius-panel">
             <ul class="radius-options">
-                <li class="radius-item" data-value="100">
+                <li class="radius-item selected" data-value="100">
                     <input type="radio" name="radius" class="radius-radio" id="radius100" value="100" checked>
                     <label class="radius-label" for="radius100">Radio pequeño</label>
                     <span class="radius-value">100m</span>
@@ -656,7 +657,16 @@
             '#FFC107', // Ámbar
             '#673AB7', // Violeta profundo
             '#FF5722', // Naranja rojizo
-            '#607D8B'  // Azul grisáceo
+            '#607D8B', // Azul grisáceo
+            '#8BC34A', // Verde claro
+            '#03A9F4', // Celeste
+            '#FFEB3B', // Amarillo brillante
+            '#AD1457', // Borgoña / fucsia oscuro
+            '#00838F', // Cian oscuro
+            '#EF6C00', // Naranja oscuro
+            '#558B2F', // Oliva
+            '#283593', // Azul marino
+            '#6D4C41'  // Chocolate
         ];
 
         const layerIcons = ['🌍', '🛰️'];
@@ -670,7 +680,7 @@
                 500: 16,
                 1000: 15
             };
-            return zoomLevels[radio] || 16;
+            return zoomLevels[radio] || 18;
         }
 
         // Función para debug - muestra en consola qué archivos se están cargando
@@ -738,7 +748,7 @@
                 .sort((a, b) => b[1] - a[1]);
         }
 
-        // Función para crear popup de estadísticas
+        // Función para crear popup de estadísticas (muestra todas las especies sin agrupar)
         function crearPopupEstadisticas(estadisticas, totalArboles) {
             let contenido = `<div class="stats-window">`;
             
@@ -751,15 +761,10 @@
                     const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
                     const porcentaje = ((cantidad / totalArboles) * 100).toFixed(0);
                     
-                    let nombreEspecie = especie;
-                    if (especie.length > 22) {
-                        nombreEspecie = especie.substring(0, 22) + '...';
-                    }
-                    
                     contenido += `
                         <div class="stats-item">
                             <div class="stats-icon" style="background-color: ${color};"></div>
-                            <div class="stats-text">${nombreEspecie}</div>
+                            <div class="stats-text">${especie}</div>
                             <div class="stats-count">${cantidad} (${porcentaje}%)</div>
                         </div>
                     `;
@@ -816,7 +821,7 @@
             }
         }
 
-        // Función para obtener ubicación GPS
+        // Función para obtener ubicación GPS con radio inicial de 100m
         function obtenerUbicacionGPS() {
             const loading = document.getElementById('loading');
             loading.style.display = 'block';
@@ -828,12 +833,15 @@
                         userLat = position.coords.latitude;
                         userLng = position.coords.longitude;
                         
-                        map.setView([userLat, userLng], 18);
+                        map.setView([userLat, userLng], calcularZoomParaRadio(radioActual));
                         
                         if (userMarker) map.removeLayer(userMarker);
                         userMarker = L.marker([userLat, userLng])
                             .addTo(map)
-                            .bindPopup('<div class="info-window"><h3>Tu ubicación</h3><p>Estás aquí</p></div>')
+                            .bindPopup('<div class="info-window"><h3>Tu ubicación</h3><p>Estás aquí</p></div>', {
+                                autoPanPaddingTopLeft: L.point(20, 135),
+                                autoPanPaddingBottomRight: L.point(20, 80)
+                            })
                             .openPopup();
 
                         cargarArbolesCercanos(userLat, userLng);
@@ -845,7 +853,7 @@
                         loading.style.display = 'none';
                         userLat = -34.6037;
                         userLng = -58.3816;
-                        map.setView([userLat, userLng], 15);
+                        map.setView([userLat, userLng], calcularZoomParaRadio(radioActual));
                         cargarArbolesCercanos(userLat, userLng);
                     }
                 );
@@ -853,6 +861,8 @@
                 loading.style.display = 'none';
                 userLat = -34.6037;
                 userLng = -58.3816;
+                map.setView([userLat, userLng], calcularZoomParaRadio(radioActual));
+                cargarArbolesCercanos(userLat, userLng);
             }
         }
 
@@ -980,7 +990,10 @@
                     centrarMapaConDesplazamiento(latArbol, lngArbol);
                 });
                 
-                marker.bindPopup(popupContent);
+                marker.bindPopup(popupContent, {
+                    autoPanPaddingTopLeft: L.point(20, 135),
+                    autoPanPaddingBottomRight: L.point(20, 80)
+                });
                 
                 const label = L.marker([latArbol, lngArbol], {
                     icon: crearEtiquetaArbol(especie),
@@ -994,7 +1007,10 @@
             if (statsMarker) map.removeLayer(statsMarker);
             statsMarker = L.marker([lat, lng]).addTo(map);
             const statsPopupContent = crearPopupEstadisticas(estadisticasActuales, arbolesCercanos.length);
-            statsMarker.bindPopup(statsPopupContent).openPopup();
+            statsMarker.bindPopup(statsPopupContent, {
+                autoPanPaddingTopLeft: L.point(20, 135),
+                autoPanPaddingBottomRight: L.point(20, 80)
+            }).openPopup();
             
             statsMarker.on('click', function(e) {
                 centrarMapaConDesplazamiento(lat, lng);
@@ -1113,220 +1129,3 @@
                 eliminarFiltros();
             }
         }
-
-        // Función para eliminar filtros sin mostrar el panel
-        function eliminarFiltros() {
-            const panel = document.getElementById('speciesFilterPanel');
-            panel.classList.remove('show');
-            
-            radioActual = 100;
-            
-            const radio100 = document.getElementById('radius100');
-            if (radio100) {
-                radio100.checked = true;
-                
-                const radioItems = document.querySelectorAll('.radius-item');
-                radioItems.forEach(item => {
-                    item.classList.remove('selected');
-                    if (item.querySelector('.radius-radio').value === '100') {
-                        item.classList.add('selected');
-                    }
-                });
-            }
-            
-            filtroActivo = false;
-            especiesSeleccionadas = [];
-            
-            const checkboxes = document.querySelectorAll('.species-checkbox');
-            checkboxes.forEach(cb => cb.checked = false);
-            
-            document.getElementById('speciesFilterButton').textContent = 'Filtro por Especie';
-            document.getElementById('speciesFilterButton').classList.remove('active');
-            document.getElementById('selectedCount').textContent = '0 especies seleccionadas';
-            
-            const currentZoom = map.getZoom();
-            
-            if (currentCenter) {
-                cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
-                map.setZoom(currentZoom);
-            } else if (userLat && userLng) {
-                cargarArbolesCercanos(userLat, userLng);
-                map.setZoom(currentZoom);
-            }
-        }
-
-        function toggleFiltroPanel() {
-            const panel = document.getElementById('speciesFilterPanel');
-            panel.classList.toggle('show');
-            
-            if (panel.classList.contains('show')) {
-                currentCenter = map.getCenter();
-            }
-        }
-
-        // Funciones para el control de radio
-        function toggleRadiusPanel() {
-            const panel = document.getElementById('radiusPanel');
-            panel.classList.toggle('show');
-            
-            if (panel.classList.contains('show')) {
-                currentCenter = map.getCenter();
-                const radioButtons = document.querySelectorAll('.radius-radio');
-                radioButtons.forEach(radio => {
-                    radio.checked = parseInt(radio.value) === radioActual;
-                    const item = radio.closest('.radius-item');
-                    if (radio.checked) {
-                        item.classList.add('selected');
-                    } else {
-                        item.classList.remove('selected');
-                    }
-                });
-            }
-        }
-
-        function configurarEventosRadio() {
-            const radioItems = document.querySelectorAll('.radius-item');
-            radioItems.forEach(item => {
-                item.addEventListener('click', function() {
-                    const radio = this.querySelector('.radius-radio');
-                    radio.checked = true;
-                    
-                    radioItems.forEach(i => i.classList.remove('selected'));
-                    this.classList.add('selected');
-                    
-                    radioActual = parseInt(radio.value);
-                    document.getElementById('radiusPanel').classList.remove('show');
-                    
-                    const nuevoZoom = calcularZoomParaRadio(radioActual);
-                    
-                    if (currentCenter) {
-                        map.setView([currentCenter.lat, currentCenter.lng], nuevoZoom);
-                        cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
-                    } else if (userLat && userLng) {
-                        map.setView([userLat, userLng], nuevoZoom);
-                        cargarArbolesCercanos(userLat, userLng);
-                    } else {
-                        const center = map.getCenter();
-                        map.setView([center.lat, center.lng], nuevoZoom);
-                        cargarArbolesCercanos(center.lat, center.lng);
-                    }
-                });
-            });
-        }
-
-        // Inicializar el mapa
-        const map = L.map('map', {
-            zoomControl: false,
-            minZoom: 10,
-            maxZoom: 22,
-            zoomSnap: 0.5,
-            zoomDelta: 0.5,
-            wheelPxPerZoomLevel: 60,
-            maxBoundsViscosity: 0.0,
-            worldCopyJump: true
-        }).setView([-34.6037, -58.3816], 15);
-
-        // Crear capas de mapas
-        capaCalles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            minZoom: 10,
-            maxZoom: 22
-        });
-
-        capaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '© Esri, Maxar, Earthstar Geographics',
-            minZoom: 10,
-            maxZoom: 22
-        });
-
-        capaCalles.addTo(map);
-
-        // Evento para tocar en el mapa
-        map.on('click', function(e) {
-            if (modoActual === 'gps') {
-                cambiarModo('tap');
-            }
-            
-            const lat = e.latlng.lat;
-            const lng = e.latlng.lng;
-            
-            currentCenter = { lat, lng };
-            
-            const zoomApropiado = calcularZoomParaRadio(radioActual);
-            map.setView([lat, lng], zoomApropiado);
-            cargarArbolesCercanos(lat, lng);
-        });
-
-        // Evento para detectar cambios de zoom
-        map.on('zoomend', function() {
-            actualizarVisibilidadEtiquetas();
-        });
-
-        // Evento para detectar movimiento del mapa
-        map.on('moveend', function() {
-            actualizarVisibilidadEtiquetas();
-        });
-
-        // Configurar eventos
-        document.getElementById('layerToggleButton').addEventListener('click', function(e) {
-            e.preventDefault();
-            cambiarMapa();
-        });
-
-        document.getElementById('speciesFilterButton').addEventListener('click', toggleFiltroPanel);
-        document.getElementById('applyFilter').addEventListener('click', aplicarFiltro);
-        document.getElementById('clearFilter').addEventListener('click', eliminarFiltros);
-        document.getElementById('searchSpecies').addEventListener('input', actualizarListaEspecies);
-
-        document.getElementById('radiusButton').addEventListener('click', toggleRadiusPanel);
-        configurarEventosRadio();
-
-        // Cerrar los paneles al hacer clic fuera de ellos
-        document.addEventListener('click', function(e) {
-            const speciesPanel = document.getElementById('speciesFilterPanel');
-            const speciesButton = document.getElementById('speciesFilterButton');
-            const radiusPanel = document.getElementById('radiusPanel');
-            const radiusButton = document.getElementById('radiusButton');
-            
-            if (!speciesPanel.contains(e.target) && !speciesButton.contains(e.target)) {
-                speciesPanel.classList.remove('show');
-            }
-            
-            if (!radiusPanel.contains(e.target) && !radiusButton.contains(e.target)) {
-                radiusPanel.classList.remove('show');
-            }
-        });
-
-        // Inicializar la aplicación
-        async function inicializarApp() {
-            debugLog('Inicializando aplicación...');
-            
-            await cargarDatosArboles();
-            
-            const especiesSet = new Set();
-            datosArboles.forEach(feature => {
-                const especie = feature.properties?.Nombre || feature.properties?.especie || 'Desconocida';
-                if (especie) {
-                    const especieLimpia = especie.trim();
-                    especiesSet.add(especieLimpia);
-                }
-            });
-            especiesDisponibles = Array.from(especiesSet).sort();
-            debugLog(`Especies disponibles: ${especiesDisponibles.length}`);
-            
-            actualizarListaEspecies();
-            
-            obtenerUbicacionGPS();
-            
-            setTimeout(() => {
-                map.invalidateSize();
-            }, 100);
-            
-            debugLog('Aplicación inicializada correctamente');
-        }
-
-        // Iniciar la aplicación
-        inicializarApp();
-    </script>
-</body>
-</html>
