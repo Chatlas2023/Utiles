@@ -590,12 +590,12 @@
         <div id="radiusPanel" class="radius-panel">
             <ul class="radius-options">
                 <li class="radius-item" data-value="100">
-                    <input type="radio" name="radius" class="radius-radio" id="radius100" value="100">
+                    <input type="radio" name="radius" class="radius-radio" id="radius100" value="100" checked>
                     <label class="radius-label" for="radius100">Radio pequeño</label>
                     <span class="radius-value">100m</span>
                 </li>
                 <li class="radius-item" data-value="200">
-                    <input type="radio" name="radius" class="radius-radio" id="radius200" value="200" checked>
+                    <input type="radio" name="radius" class="radius-radio" id="radius200" value="200">
                     <label class="radius-label" for="radius200">Radio mediano</label>
                     <span class="radius-value">200m</span>
                 </li>
@@ -623,7 +623,7 @@
     <script>
         // Variables globales
         let mapaInicializado = false;
-        let radioActual = 200;
+        let radioActual = 100;
         let userLat, userLng;
         let userMarker;
         let circle;
@@ -1119,16 +1119,16 @@
             const panel = document.getElementById('speciesFilterPanel');
             panel.classList.remove('show');
             
-            radioActual = 200;
+            radioActual = 100;
             
-            const radio200 = document.getElementById('radius200');
-            if (radio200) {
-                radio200.checked = true;
+            const radio100 = document.getElementById('radius100');
+            if (radio100) {
+                radio100.checked = true;
                 
                 const radioItems = document.querySelectorAll('.radius-item');
                 radioItems.forEach(item => {
                     item.classList.remove('selected');
-                    if (item.querySelector('.radius-radio').value === '200') {
+                    if (item.querySelector('.radius-radio').value === '100') {
                         item.classList.add('selected');
                     }
                 });
