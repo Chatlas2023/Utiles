@@ -136,24 +136,6 @@
             padding: 0;
         }
         
-        .other-species {
-            margin-top: 1px;
-            font-size: 11px;
-            color: #666;
-            display: flex;
-            align-items: center;
-        }
-        
-        .other-species-icon {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background-color: #666666;
-            margin-right: 4px;
-            border: 1px solid white;
-            flex-shrink: 0;
-        }
-        
         .loading {
             position: absolute;
             top: 50%;
@@ -289,9 +271,9 @@
             line-height: 35px;
             text-align: center;
             text-decoration: none;
-            color: #4fc3f7; /* Color más destacado */
+            color: #4fc3f7;
             font-size: 14px;
-            font-weight: 600; /* Texto más grueso */
+            font-weight: 600;
             border-radius: 5px;
             transition: background-color 0.2s;
             padding: 0 15px;
@@ -299,7 +281,7 @@
             cursor: pointer;
             border: none;
             background: transparent;
-            text-shadow: 0 0 8px rgba(79, 195, 247, 0.5); /* Efecto de brillo */
+            text-shadow: 0 0 8px rgba(79, 195, 247, 0.5);
         }
         
         .species-filter-button:hover {
@@ -409,27 +391,27 @@
             border-radius: 3px;
         }
         
-.search-species {
-    width: 100%;
-    padding: 8px 10px;
-    margin-bottom: 10px;
-    border: 1px solid #444;
-    border-radius: 4px;
-    background: #2a2a2a; /* Fondo más claro que el original */
-    color: #ffffff; /* Texto blanco para mejor contraste */
-    font-size: 14px;
-}
+        .search-species {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #2a2a2a;
+            color: #ffffff;
+            font-size: 14px;
+        }
 
-.search-species:focus {
-    outline: none;
-    border-color: #4fc3f7;
-    background: #333333; /* Fondo ligeramente más claro al enfocar */
-    color: #ffffff;
-}
+        .search-species:focus {
+            outline: none;
+            border-color: #4fc3f7;
+            background: #333333;
+            color: #ffffff;
+        }
 
-.search-species::placeholder {
-    color: #b0b0b0; /* Color del placeholder más visible */
-}
+        .search-species::placeholder {
+            color: #b0b0b0;
+        }
         
         /* Estilos para el control de radio */
         .radius-control {
@@ -476,7 +458,7 @@
             background: rgba(30, 30, 30, 0.95);
             border-radius: 5px;
             padding: 15px;
-            width: 240px; /* Un poco más ancho para el nuevo radio */
+            width: 240px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.5);
             display: none;
             z-index: 1001;
@@ -679,18 +661,18 @@
 
         const layerIcons = ['🌍', '🛰️'];
         let currentLayerIndex = 0;
+
         // Función para calcular el nivel de zoom basado en el radio
-function calcularZoomParaRadio(radio) {
-    // Niveles de zoom aproximados para diferentes radios en metros
-    const zoomLevels = {
-        100: 18,   // Muy cercano
-        200: 17,   // Cercano  
-        500: 16,   // Medio
-        1000: 15   // Amplio
-    };
-    
-    return zoomLevels[radio] || 16; // Valor por defecto
-}
+        function calcularZoomParaRadio(radio) {
+            const zoomLevels = {
+                100: 18,
+                200: 17,
+                500: 16,
+                1000: 15
+            };
+            return zoomLevels[radio] || 16;
+        }
+
         // Función para debug - muestra en consola qué archivos se están cargando
         function debugLog(message) {
             console.log(`[DEBUG] ${message}`);
@@ -744,60 +726,44 @@ function calcularZoomParaRadio(radio) {
         }
 
         // Función para calcular estadísticas de especies
-// Función para calcular estadísticas de especies
-function calcularEstadisticas(arboles) {
-    const conteoEspecies = {};
-    
-    arboles.forEach(arbol => {
-        const especie = (arbol.properties?.Nombre || arbol.properties?.especie || 'Desconocida').trim();
-        conteoEspecies[especie] = (conteoEspecies[especie] || 0) + 1;
-    });
-    
-    return Object.entries(conteoEspecies)
-        .sort((a, b) => b[1] - a[1]);
-}
+        function calcularEstadisticas(arboles) {
+            const conteoEspecies = {};
+            
+            arboles.forEach(arbol => {
+                const especie = (arbol.properties?.Nombre || arbol.properties?.especie || 'Desconocida').trim();
+                conteoEspecies[especie] = (conteoEspecies[especie] || 0) + 1;
+            });
+            
+            return Object.entries(conteoEspecies)
+                .sort((a, b) => b[1] - a[1]);
+        }
 
-// Función para crear popup de estadísticas
-function crearPopupEstadisticas(estadisticas, totalArboles) {
-    let contenido = `<div class="stats-window">`;
-    
-    if (totalArboles === 0) {
-        contenido += `<div class="total-trees">Cero árboles encontrados</div>`;
-    } else {
-        contenido += `<div class="total-trees">${totalArboles} árboles encontrados</div>`;
-        
-        estadisticas.forEach(([especie, cantidad], index) => {
-            const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
-            const porcentaje = ((cantidad / totalArboles) * 100).toFixed(0);
+        // Función para crear popup de estadísticas
+        function crearPopupEstadisticas(estadisticas, totalArboles) {
+            let contenido = `<div class="stats-window">`;
             
-            let nombreEspecie = especie;
-            if (especie.length > 22) {
-                nombreEspecie = especie.substring(0, 22) + '...';
-            }
-            
-            contenido += `
-                <div class="stats-item">
-                    <div class="stats-icon" style="background-color: ${color};"></div>
-                    <div class="stats-text">${nombreEspecie}</div>
-                    <div class="stats-count">${cantidad} (${porcentaje}%)</div>
-                </div>
-            `;
-        });
-    }
-    
-    contenido += `</div>`;
-    return contenido;
-}
+            if (totalArboles === 0) {
+                contenido += `<div class="total-trees">Cero árboles encontrados</div>`;
+            } else {
+                contenido += `<div class="total-trees">${totalArboles} árboles encontrados</div>`;
                 
-                if (porcentajeOtras > 0 && totalArboles > 0) {
+                estadisticas.forEach(([especie, cantidad], index) => {
+                    const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
+                    const porcentaje = ((cantidad / totalArboles) * 100).toFixed(0);
+                    
+                    let nombreEspecie = especie;
+                    if (especie.length > 22) {
+                        nombreEspecie = especie.substring(0, 22) + '...';
+                    }
+                    
                     contenido += `
                         <div class="stats-item">
-                            <div class="other-species-icon"></div>
-                            <div class="stats-text">Otras especies</div>
-                            <div class="stats-count">${cantidadOtras} (${porcentajeOtras.toFixed(0)}%)</div>
+                            <div class="stats-icon" style="background-color: ${color};"></div>
+                            <div class="stats-text">${nombreEspecie}</div>
+                            <div class="stats-count">${cantidad} (${porcentaje}%)</div>
                         </div>
                     `;
-                }
+                });
             }
             
             contenido += `</div>`;
@@ -905,15 +871,13 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
                     if (response.ok) {
                         const data = await response.json();
                         if (data.features && data.features.length > 0) {
-                            // Usar las coordenadas correctas de Lat/Long
                             data.features.forEach(feature => {
                                 feature.properties.comuna = i;
                                 
-                                // REEMPLAZAR las coordenadas del geometry con las correctas de las propiedades
                                 if (feature.properties.Lat !== undefined && feature.properties.Long !== undefined) {
                                     feature.geometry.coordinates = [
-                                        feature.properties.Long,  // longitud
-                                        feature.properties.Lat    // latitud
+                                        feature.properties.Long,
+                                        feature.properties.Lat
                                     ];
                                 }
                             });
@@ -936,7 +900,7 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
             return datosArboles;
         }
 
-        // Función para cargar y mostrar árboles cercanos - MODIFICADA
+        // Función para cargar y mostrar árboles cercanos
         function cargarArbolesCercanos(lat, lng) {
             const loading = document.getElementById('loading');
             loading.style.display = 'block';
@@ -944,7 +908,6 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
 
             debugLog(`Buscando árboles cerca de: ${lat}, ${lng} con radio: ${radioActual}m`);
 
-            // Limpiar el círculo anterior y crear uno nuevo (siempre visible)
             if (circle) map.removeLayer(circle);
             circle = L.circle([lat, lng], {
                 color: '#4fc3f7',
@@ -953,7 +916,6 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
                 radius: radioActual
             }).addTo(map);
 
-            // Filtrar árboles cercanos
             let arbolesCercanos = datosArboles.filter(feature => {
                 const coordenadas = feature.geometry?.coordinates || [];
                 if (coordenadas.length < 2) return false;
@@ -967,19 +929,16 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
 
             debugLog(`Árboles encontrados en el radio: ${arbolesCercanos.length}`);
 
-            // Aplicar filtro de especies si está activo
             if (filtroActivo && especiesSeleccionadas.length > 0) {
                 arbolesCercanos = arbolesCercanos.filter(feature => {
-                    const especie = (propiedades.Nombre || propiedades.especie || 'Desconocida').trim();
-                    const indiceColor = mapaEspeciesColor[especie];
-                    return especiesSeleccionadas.includes(especieLimpia);
+                    const especie = (feature.properties?.Nombre || feature.properties?.especie || 'Desconocida').trim();
+                    return especiesSeleccionadas.includes(especie);
                 });
                 debugLog(`Árboles después del filtro: ${arbolesCercanos.length}`);
             }
 
             estadisticasActuales = calcularEstadisticas(arbolesCercanos);
 
-            // Limpiar marcadores anteriores (excepto el marcador del usuario)
             limpiarMarcadoresArboles();
 
             // Crear mapa de especies a índices de color
@@ -992,7 +951,7 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
             arbolesCercanos.forEach(feature => {
                 const coordenadas = feature.geometry.coordinates;
                 const propiedades = feature.properties || {};
-                const especie = propiedades.Nombre || propiedades.especie || 'Desconocida';
+                const especie = (propiedades.Nombre || propiedades.especie || 'Desconocida').trim();
                 
                 const lngArbol = coordenadas[0];
                 const latArbol = coordenadas[1];
@@ -1023,18 +982,15 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
                 
                 marker.bindPopup(popupContent);
                 
-                // Crear etiqueta para el árbol
                 const label = L.marker([latArbol, lngArbol], {
                     icon: crearEtiquetaArbol(especie),
                     interactive: false
                 });
                 treeLabels.push(label);
                 
-                // Mostrar u ocultar etiqueta según el zoom actual
                 actualizarVisibilidadEtiquetas();
             });
 
-            // Crear marcador de estadísticas en el centro (siempre visible)
             if (statsMarker) map.removeLayer(statsMarker);
             statsMarker = L.marker([lat, lng]).addTo(map);
             const statsPopupContent = crearPopupEstadisticas(estadisticasActuales, arbolesCercanos.length);
@@ -1067,24 +1023,20 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
 
         // Función para actualizar la visibilidad de las etiquetas según el zoom
         function actualizarVisibilidadEtiquetas() {
-            // Calcular metros por píxel para determinar el nivel de zoom
             const zoom = map.getZoom();
             const metersPerPixel = 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, zoom);
             const mapWidthMeters = map.getSize().x * metersPerPixel;
             
-            // Mostrar etiquetas si el ancho del mapa es menor a 100m
             const shouldShowLabels = mapWidthMeters < 100;
             
             if (shouldShowLabels !== labelsVisible) {
                 labelsVisible = shouldShowLabels;
                 
                 if (labelsVisible) {
-                    // Mostrar todas las etiquetas
                     treeLabels.forEach(label => {
                         map.addLayer(label);
                     });
                 } else {
-                    // Ocultar todas las etiquetas
                     treeLabels.forEach(label => {
                         map.removeLayer(label);
                     });
@@ -1100,8 +1052,8 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
             speciesList.innerHTML = '';
             
             const especiesFiltradas = especiesDisponibles.filter(especie => 
-                especie.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(
-                    searchTerm.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                especie.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(
+                    searchTerm.normalize("NFD").replace(/[̀-ͯ]/g, "")
                 )
             );
             
@@ -1162,50 +1114,46 @@ function crearPopupEstadisticas(estadisticas, totalArboles) {
             }
         }
 
-// Función para eliminar filtros sin mostrar el panel
-function eliminarFiltros() {
-    // Cerrar el panel si está abierto
-    const panel = document.getElementById('speciesFilterPanel');
-    panel.classList.remove('show');
-    
-    // ESTABLECER EL RADIO EN 200m ANTES DE REDIBUJAR
-    radioActual = 200;
-    
-    // Actualizar la interfaz del control de radio
-    const radio200 = document.getElementById('radius200');
-    if (radio200) {
-        radio200.checked = true;
-        
-        // Actualizar la selección visual en el panel de radio
-        const radioItems = document.querySelectorAll('.radius-item');
-        radioItems.forEach(item => {
-            item.classList.remove('selected');
-            if (item.querySelector('.radius-radio').value === '200') {
-                item.classList.add('selected');
+        // Función para eliminar filtros sin mostrar el panel
+        function eliminarFiltros() {
+            const panel = document.getElementById('speciesFilterPanel');
+            panel.classList.remove('show');
+            
+            radioActual = 200;
+            
+            const radio200 = document.getElementById('radius200');
+            if (radio200) {
+                radio200.checked = true;
+                
+                const radioItems = document.querySelectorAll('.radius-item');
+                radioItems.forEach(item => {
+                    item.classList.remove('selected');
+                    if (item.querySelector('.radius-radio').value === '200') {
+                        item.classList.add('selected');
+                    }
+                });
             }
-        });
-    }
-    
-    filtroActivo = false;
-    especiesSeleccionadas = [];
-    
-    const checkboxes = document.querySelectorAll('.species-checkbox');
-    checkboxes.forEach(cb => cb.checked = false);
-    
-    document.getElementById('speciesFilterButton').textContent = 'Filtro por Especie';
-    document.getElementById('speciesFilterButton').classList.remove('active');
-    document.getElementById('selectedCount').textContent = '0 especies seleccionadas';
-    
-    const currentZoom = map.getZoom();
-    
-    if (currentCenter) {
-        cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
-        map.setZoom(currentZoom);
-    } else if (userLat && userLng) {
-        cargarArbolesCercanos(userLat, userLng);
-        map.setZoom(currentZoom);
-    }
-}
+            
+            filtroActivo = false;
+            especiesSeleccionadas = [];
+            
+            const checkboxes = document.querySelectorAll('.species-checkbox');
+            checkboxes.forEach(cb => cb.checked = false);
+            
+            document.getElementById('speciesFilterButton').textContent = 'Filtro por Especie';
+            document.getElementById('speciesFilterButton').classList.remove('active');
+            document.getElementById('selectedCount').textContent = '0 especies seleccionadas';
+            
+            const currentZoom = map.getZoom();
+            
+            if (currentCenter) {
+                cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
+                map.setZoom(currentZoom);
+            } else if (userLat && userLng) {
+                cargarArbolesCercanos(userLat, userLng);
+                map.setZoom(currentZoom);
+            }
+        }
 
         function toggleFiltroPanel() {
             const panel = document.getElementById('speciesFilterPanel');
@@ -1236,38 +1184,35 @@ function eliminarFiltros() {
             }
         }
 
-function configurarEventosRadio() {
-    const radioItems = document.querySelectorAll('.radius-item');
-    radioItems.forEach(item => {
-        item.addEventListener('click', function() {
-            const radio = this.querySelector('.radius-radio');
-            radio.checked = true;
-            
-            radioItems.forEach(i => i.classList.remove('selected'));
-            this.classList.add('selected');
-            
-            radioActual = parseInt(radio.value);
-            document.getElementById('radiusPanel').classList.remove('show');
-            
-            // Calcular el zoom apropiado para el radio seleccionado
-            const nuevoZoom = calcularZoomParaRadio(radioActual);
-            
-            // Aplicar el nuevo zoom manteniendo el centro actual
-            if (currentCenter) {
-                map.setView([currentCenter.lat, currentCenter.lng], nuevoZoom);
-                cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
-            } else if (userLat && userLng) {
-                map.setView([userLat, userLng], nuevoZoom);
-                cargarArbolesCercanos(userLat, userLng);
-            } else {
-                // Si no hay centro definido, usar el centro del mapa actual
-                const center = map.getCenter();
-                map.setView([center.lat, center.lng], nuevoZoom);
-                cargarArbolesCercanos(center.lat, center.lng);
-            }
-        });
-    });
-}
+        function configurarEventosRadio() {
+            const radioItems = document.querySelectorAll('.radius-item');
+            radioItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const radio = this.querySelector('.radius-radio');
+                    radio.checked = true;
+                    
+                    radioItems.forEach(i => i.classList.remove('selected'));
+                    this.classList.add('selected');
+                    
+                    radioActual = parseInt(radio.value);
+                    document.getElementById('radiusPanel').classList.remove('show');
+                    
+                    const nuevoZoom = calcularZoomParaRadio(radioActual);
+                    
+                    if (currentCenter) {
+                        map.setView([currentCenter.lat, currentCenter.lng], nuevoZoom);
+                        cargarArbolesCercanos(currentCenter.lat, currentCenter.lng);
+                    } else if (userLat && userLng) {
+                        map.setView([userLat, userLng], nuevoZoom);
+                        cargarArbolesCercanos(userLat, userLng);
+                    } else {
+                        const center = map.getCenter();
+                        map.setView([center.lat, center.lng], nuevoZoom);
+                        cargarArbolesCercanos(center.lat, center.lng);
+                    }
+                });
+            });
+        }
 
         // Inicializar el mapa
         const map = L.map('map', {
@@ -1297,22 +1242,20 @@ function configurarEventosRadio() {
         capaCalles.addTo(map);
 
         // Evento para tocar en el mapa
-// Evento para tocar en el mapa - MODIFICADO
-map.on('click', function(e) {
-    if (modoActual === 'gps') {
-        cambiarModo('tap');
-    }
-    
-    const lat = e.latlng.lat;
-    const lng = e.latlng.lng;
-    
-    currentCenter = { lat, lng };
-    
-    // Usar el zoom calculado para el radio actual en lugar del zoom actual
-    const zoomApropiado = calcularZoomParaRadio(radioActual);
-    map.setView([lat, lng], zoomApropiado);
-    cargarArbolesCercanos(lat, lng);
-});
+        map.on('click', function(e) {
+            if (modoActual === 'gps') {
+                cambiarModo('tap');
+            }
+            
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+            
+            currentCenter = { lat, lng };
+            
+            const zoomApropiado = calcularZoomParaRadio(radioActual);
+            map.setView([lat, lng], zoomApropiado);
+            cargarArbolesCercanos(lat, lng);
+        });
 
         // Evento para detectar cambios de zoom
         map.on('zoomend', function() {
@@ -1358,10 +1301,8 @@ map.on('click', function(e) {
         async function inicializarApp() {
             debugLog('Inicializando aplicación...');
             
-            // Cargar datos de árboles primero
             await cargarDatosArboles();
             
-            // Extraer especies disponibles
             const especiesSet = new Set();
             datosArboles.forEach(feature => {
                 const especie = feature.properties?.Nombre || feature.properties?.especie || 'Desconocida';
@@ -1375,7 +1316,6 @@ map.on('click', function(e) {
             
             actualizarListaEspecies();
             
-            // Obtener ubicación inicial
             obtenerUbicacionGPS();
             
             setTimeout(() => {
