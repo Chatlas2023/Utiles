@@ -245,8 +245,15 @@
             text-align: center;
             font-weight: bold;
             color: #2d5016;
-            font-size: 12px;
+            font-size: 13px;
             line-height: 1.2;
+        }
+
+        .total-species {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #3e6b21;
         }
         
         /* Override máximo de Leaflet */
@@ -555,7 +562,7 @@
 <body>
     <div class="container">
         <header>
-            <h1>Mapa de Árboles <span class="version">Ver: 3.5</span></h1>
+            <h1>Mapa de Árboles <span class="version">Ver: 3.6</span></h1>
             <div class="subtitle">Fuente: Mapa de Arbolado Urbano https://buenosaires.gob.ar/</div>
         </header>
         
@@ -748,7 +755,7 @@
                 .sort((a, b) => b[1] - a[1]);
         }
 
-        // Función para crear popup de estadísticas (muestra total de árboles y cantidad de especies distintas)
+        // Función para crear popup de estadísticas (muestra total de árboles en línea 1 y especies en línea 2)
         function crearPopupEstadisticas(estadisticas, totalArboles) {
             let contenido = `<div class="stats-window">`;
             
@@ -757,7 +764,12 @@
             } else {
                 const cantEspecies = estadisticas.length;
                 const etiquetaEspecies = cantEspecies === 1 ? '1 especie' : `${cantEspecies} especies`;
-                contenido += `<div class="total-trees">${totalArboles} árboles encontrados (${etiquetaEspecies})</div>`;
+                contenido += `
+                    <div class="total-trees">
+                        ${totalArboles} árboles encontrados
+                        <span class="total-species">${etiquetaEspecies}</span>
+                    </div>
+                `;
                 
                 estadisticas.forEach(([especie, cantidad], index) => {
                     const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
