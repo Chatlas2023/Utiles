@@ -744,52 +744,50 @@ function calcularZoomParaRadio(radio) {
         }
 
         // Función para calcular estadísticas de especies
-        function calcularEstadisticas(arboles) {
-            const conteoEspecies = {};
-            
-            arboles.forEach(arbol => {
-                const especie = (propiedades.Nombre || propiedades.especie || 'Desconocida').trim();
-                const indiceColor = mapaEspeciesColor[especie];
-                conteoEspecies[especieLimpia] = (conteoEspecies[especieLimpia] || 0) + 1;
-            });
-            
-            const especiesOrdenadas = Object.entries(conteoEspecies)
-                .sort((a, b) => b[1] - a[1])
-            
-            return especiesOrdenadas;
-        }
+// Función para calcular estadísticas de especies
+function calcularEstadisticas(arboles) {
+    const conteoEspecies = {};
+    
+    arboles.forEach(arbol => {
+        const especie = (arbol.properties?.Nombre || arbol.properties?.especie || 'Desconocida').trim();
+        conteoEspecies[especie] = (conteoEspecies[especie] || 0) + 1;
+    });
+    
+    return Object.entries(conteoEspecies)
+        .sort((a, b) => b[1] - a[1]);
+}
 
-        // Función para crear popup de estadísticas
-        function crearPopupEstadisticas(estadisticas, totalArboles) {
-            let contenido = `<div class="stats-window">`;
+// Función para crear popup de estadísticas
+function crearPopupEstadisticas(estadisticas, totalArboles) {
+    let contenido = `<div class="stats-window">`;
+    
+    if (totalArboles === 0) {
+        contenido += `<div class="total-trees">Cero árboles encontrados</div>`;
+    } else {
+        contenido += `<div class="total-trees">${totalArboles} árboles encontrados</div>`;
+        
+        estadisticas.forEach(([especie, cantidad], index) => {
+            const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
+            const porcentaje = ((cantidad / totalArboles) * 100).toFixed(0);
             
-            if (totalArboles === 0) {
-                contenido += `<div class="total-trees">Cero árboles encontrados</div>`;
-            } else {
-                contenido += `<div class="total-trees">${totalArboles} árboles encontrados</div>`;
-                
-                estadisticas.forEach(([especie, cantidad], index) => {
-                    const color = coloresEspecies[index % coloresEspecies.length] || '#4CAF50';
-                    const porcentaje = ((cantidad / totalArboles) * 100).toFixed(0);
-                    
-                    let nombreEspecie = especie;
-                    if (especie.length > 22) {
-                        nombreEspecie = especie.substring(0, 22) + '...';
-                    }
-                    
-                    contenido += `
-                        <div class="stats-item">
-                            <div class="stats-icon" style="background-color: ${color};"></div>
-                            <div class="stats-text">${nombreEspecie}</div>
-                            <div class="stats-count">${cantidad} (${porcentaje}%)</div>
-                        </div>
-                    `;
-                });
+            let nombreEspecie = especie;
+            if (especie.length > 22) {
+                nombreEspecie = especie.substring(0, 22) + '...';
             }
             
-            contenido += `</div>`;
-            return contenido;
-        }
+            contenido += `
+                <div class="stats-item">
+                    <div class="stats-icon" style="background-color: ${color};"></div>
+                    <div class="stats-text">${nombreEspecie}</div>
+                    <div class="stats-count">${cantidad} (${porcentaje}%)</div>
+                </div>
+            `;
+        });
+    }
+    
+    contenido += `</div>`;
+    return contenido;
+}
                 
                 if (porcentajeOtras > 0 && totalArboles > 0) {
                     contenido += `
@@ -972,8 +970,8 @@ function calcularZoomParaRadio(radio) {
             // Aplicar filtro de especies si está activo
             if (filtroActivo && especiesSeleccionadas.length > 0) {
                 arbolesCercanos = arbolesCercanos.filter(feature => {
-                    const especie = feature.properties?.Nombre || feature.properties?.especie || 'Desconocida';
-                    const especieLimpia = especie.trim();
+                    const especie = (propiedades.Nombre || propiedades.especie || 'Desconocida').trim();
+                    const indiceColor = mapaEspeciesColor[especie];
                     return especiesSeleccionadas.includes(especieLimpia);
                 });
                 debugLog(`Árboles después del filtro: ${arbolesCercanos.length}`);
