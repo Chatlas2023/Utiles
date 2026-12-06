@@ -69,18 +69,13 @@
             min-height: 0;
         }
 
-        /* Contenedor arrastrable interno: evita conflictos con el translate3d de Leaflet */
-        .popup-draggable-shell {
-            will-change: transform;
-        }
-
         /* Barra superior arrastrable del popup */
         .popup-drag-bar {
             background-color: #2d5016;
             color: #ffffff;
             font-size: 11px;
             font-weight: 600;
-            padding: 4px 8px;
+            padding: 4px 24px 4px 8px;
             border-radius: 3px 3px 0 0;
             cursor: grab;
             user-select: none;
@@ -590,7 +585,7 @@
 <body>
     <div class="container">
         <header>
-            <h1>Mapa de Árboles <span class="version">Ver: 3.7</span></h1>
+            <h1>Mapa de Árboles <span class="version">Ver: 3.5</span></h1>
             <div class="subtitle">Fuente: Mapa de Arbolado Urbano https://buenosaires.gob.ar/</div>
         </header>
         
@@ -707,22 +702,32 @@
         const layerIcons = ['🌍', '🛰️'];
         let currentLayerIndex = 0;
 
-        // Habilita el arrastre libre en X e Y sobre .popup-draggable-shell
+        // Habilita el arrastre completo del elemento .leaflet-popup (fondo blanco, colita, botón cerrar y contenido)
         function habilitarArrastrePopup(popupEl) {
             if (!popupEl) return;
-            const shell = popupEl.querySelector('.popup-draggable-shell');
             const dragBar = popupEl.querySelector('.popup-drag-bar');
-            if (!shell || !dragBar) return;
+            if (!dragBar) return;
 
             let isDragging = false;
             let startX = 0;
             let startY = 0;
-            let offsetX = parseFloat(shell.dataset.offsetX || '0');
-            let offsetY = parseFloat(shell.dataset.offsetY || '0');
+            let offsetX = parseFloat(popupEl.dataset.dragX || '0');
+            let offsetY = parseFloat(popupEl.dataset.dragY || '0');
 
-            shell.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0)`;
+            function aplicarOffset(x, y) {
+                // Conserva el translate3d de posición de Leaflet y suma nuestro desplazamiento libre
+                const baseTransform = popupEl.dataset.leafletTransform || '';
+                popupEl.style.transform = `${baseTransform} translate3d(${x}px, ${y}px, 0)`.trim();
+            }
+
+            if (!popupEl.dataset.leafletTransform) {
+                const currentTransform = popupEl.style.transform || '';
+                popupEl.dataset.leafletTransform = currentTransform.replace(/translate3d\([^)]*\)\s*$/i, '').trim();
+            }
+            aplicarOffset(offsetX, offsetY);
 
             function onPointerDown(e) {
+                if (e.target.closest('.leaflet-popup-close-button')) return;
                 e.preventDefault();
                 e.stopPropagation();
                 L.DomEvent.stopPropagation(e);
@@ -738,7 +743,7 @@
                 e.stopPropagation();
                 const nextX = offsetX + (e.clientX - startX);
                 const nextY = offsetY + (e.clientY - startY);
-                shell.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`;
+                aplicarOffset(nextX, nextY);
             }
 
             function onPointerUp(e) {
@@ -746,12 +751,15 @@
                 isDragging = false;
                 offsetX += e.clientX - startX;
                 offsetY += e.clientY - startY;
-                shell.dataset.offsetX = String(offsetX);
-                shell.dataset.offsetY = String(offsetY);
+                popupEl.dataset.dragX = String(offsetX);
+                popupEl.dataset.dragY = String(offsetY);
                 if (dragBar.hasPointerCapture(e.pointerId)) {
                     dragBar.releasePointerCapture(e.pointerId);
                 }
             }
+
+            if (dragBar.dataset.dragBound === '1') return;
+            dragBar.dataset.dragBound = '1';
 
             dragBar.addEventListener('pointerdown', onPointerDown);
             dragBar.addEventListener('pointermove', onPointerMove);
@@ -837,7 +845,7 @@
 
         // Función para crear popup de estadísticas (muestra total de árboles en línea 1 y especies en línea 2)
         function crearPopupEstadisticas(estadisticas, totalArboles) {
-            let contenido = `<div class="popup-draggable-shell"><div class="stats-window">`;
+            let contenido = `<div class="stats-window">`;
             contenido += `<div class="popup-drag-bar" title="Arrastrar popup"><span>⋮⋮ Mover</span></div>`;
             
             if (totalArboles === 0) {
@@ -866,7 +874,7 @@
                 });
             }
             
-            contenido += `</div></div>`;
+            contenido += `</div>`;
             return contenido;
         }
 
@@ -933,7 +941,7 @@
                         if (userMarker) map.removeLayer(userMarker);
                         userMarker = L.marker([userLat, userLng])
                             .addTo(map)
-                            .bindPopup('<div class="popup-draggable-shell"><div class="popup-drag-bar" title="Arrastrar popup"><span>⋮⋮ Mover</span></div><div class="info-window"><h3>Tu ubicación</h3><p>Estás aquí</p></div></div>', {
+                            .bindPopup('<div class="popup-drag-bar" title="Arrastrar popup"><span>⋮⋮ Mover</span></div><div class="info-window"><h3>Tu ubicación</h3><p>Estás aquí</p></div>', {
                                 autoPanPaddingTopLeft: L.point(20, 135),
                                 autoPanPaddingBottomRight: L.point(20, 80)
                             })
@@ -1074,13 +1082,11 @@
                 treeMarkers.push(marker);
                 
                 const popupContent = `
-                    <div class="popup-draggable-shell">
-                        <div class="popup-drag-bar" title="Arrastrar popup"><span>⋮⋮ Mover</span></div>
-                        <div class="info-window">
-                            <h3>${especie}</h3>
-                            ${propiedades.Dir ? `<p><strong>Dirección:</strong> ${propiedades.Dir}</p>` : ''}
-                            ${propiedades.comuna ? `<p><strong>Comuna:</strong> ${propiedades.comuna}</p>` : ''}
-                        </div>
+                    <div class="popup-drag-bar" title="Arrastrar popup"><span>⋮⋮ Mover</span></div>
+                    <div class="info-window">
+                        <h3>${especie}</h3>
+                        ${propiedades.Dir ? `<p><strong>Dirección:</strong> ${propiedades.Dir}</p>` : ''}
+                        ${propiedades.comuna ? `<p><strong>Comuna:</strong> ${propiedades.comuna}</p>` : ''}
                     </div>
                 `;
                 
@@ -1340,7 +1346,7 @@
             worldCopyJump: true
         }).setView([-34.6037, -58.3816], calcularZoomParaRadio(radioActual));
 
-        // Activar arrastre cada vez que se abre un popup
+        // Activar arrastre completo cada vez que se abre un popup
         map.on('popupopen', function(e) {
             habilitarArrastrePopup(e.popup.getElement());
         });
