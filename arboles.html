@@ -267,6 +267,7 @@
         /* Triángulo inferior izquierdo */
         .leaflet-popup-tip-container {
             left: 15px !important;
+            will-change: transform;
         }
         
         .total-trees {
@@ -589,7 +590,7 @@
 <body>
     <div class="container">
         <header>
-            <h1>Mapa de Árboles <span class="version">Ver: 3.8</span></h1>
+            <h1>Mapa de Árboles <span class="version">Ver: 3.9</span></h1>
             <div class="subtitle">Fuente: Mapa de Arbolado Urbano https://buenosaires.gob.ar/</div>
         </header>
         
@@ -706,10 +707,11 @@
         const layerIcons = ['🌍', '🛰️'];
         let currentLayerIndex = 0;
 
-        // Habilita el arrastre libre en X e Y del bloque completo (.popup-draggable-shell)
+        // Habilita el arrastre libre en X e Y del bloque (.popup-draggable-shell) y su colita (.leaflet-popup-tip-container)
         function habilitarArrastrePopup(popupEl) {
             if (!popupEl) return;
             const shell = popupEl.querySelector('.popup-draggable-shell');
+            const tipContainer = popupEl.querySelector('.leaflet-popup-tip-container');
             const dragBar = popupEl.querySelector('.popup-drag-bar');
             if (!shell || !dragBar || dragBar.dataset.dragBound === '1') return;
             dragBar.dataset.dragBound = '1';
@@ -720,7 +722,15 @@
             let offsetX = parseFloat(shell.dataset.dragX || '0');
             let offsetY = parseFloat(shell.dataset.dragY || '0');
 
-            shell.style.transform = `translate3d(${offsetX}px, ${offsetY}px, 0)`;
+            function aplicarTransform(x, y) {
+                const t = `translate3d(${x}px, ${y}px, 0)`;
+                shell.style.transform = t;
+                if (tipContainer) {
+                    tipContainer.style.transform = t;
+                }
+            }
+
+            aplicarTransform(offsetX, offsetY);
 
             function onPointerDown(e) {
                 if (e.target.closest('.leaflet-popup-close-button')) return;
@@ -739,7 +749,7 @@
                 e.stopPropagation();
                 const nextX = offsetX + (e.clientX - startX);
                 const nextY = offsetY + (e.clientY - startY);
-                shell.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`;
+                aplicarTransform(nextX, nextY);
             }
 
             function onPointerUp(e) {
