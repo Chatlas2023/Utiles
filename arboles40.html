@@ -687,7 +687,7 @@
         let lastAnalyzedLat = null, lastAnalyzedLng = null;
         let rumboActual = 0; // Grados 0..360 (0 = Norte arriba)
         let watchId = null;
-        const UMBRAL_ACTUALIZACION_METROS = 5; // Recalcula especies cada 5m de avance
+        const UMBRAL_ACTUALIZACION_METROS = 12; // Recalcula especies cada 5m de avance
         const UMBRAL_RUMBO_METROS = 4;       // Calcula rumbo entre puntos si hay >= 4m de avance
 
         let userMarker;
@@ -1039,7 +1039,7 @@
                         loading.style.display = 'none';
                     } else {
                         // Mantiene el zoom actual del usuario y centra en la nueva posición del vehículo
-                        map.panTo([lat, lng], { animate: true, duration: 0.25 });
+                        map.setView([lat, lng], map.getZoom(), { animate: false });
                         const distAnalisis = lastAnalyzedLat !== null
                             ? calcularDistancia(lastAnalyzedLat, lastAnalyzedLng, lat, lng)
                             : UMBRAL_ACTUALIZACION_METROS;
@@ -1223,12 +1223,14 @@
             }
         }
 
-        function actualizarVisibilidadEtiquetas() {
+        const UMBRAL_ACTUALIZACION_METROS
             const zoom = map.getZoom();
+            const viewport = document.getElementById('map-viewport');
+            const visibleWidthPx = viewport ? viewport.clientWidth : map.getSize().x;
             const metersPerPixel = 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, zoom);
-            const mapWidthMeters = map.getSize().x * metersPerPixel;
+            const mapWidthMeters = visibleWidthPx * metersPerPixel;
             const shouldShowLabels = mapWidthMeters < 100;
-            
+        
             if (shouldShowLabels !== labelsVisible) {
                 labelsVisible = shouldShowLabels;
                 treeLabels.forEach(label => {
@@ -1391,12 +1393,31 @@
         });
 
         capaCalles.addTo(map);
-
+        
         map.on('click', function(e) {
             if (modoActual === 'gps') {
                 cambiarModo('tap');
             }
-            const { lat, lng } = e.latlng;
+        
+            const viewport = document.getElementById('map-viewport');
+            let targetLatLng = e.latlng;
+        
+            if (viewport && rumboActual !== 0) {
+                const rect = viewport.getBoundingClientRect();
+                const cx = rect.width / 2;
+                const cy = rect.height / 2;
+                const px = e.originalEvent.clientX - rect.left - cx;
+                const py = e.originalEvent.clientY - rect.top - cy;
+                const rad = (-rumboActual * Math.PI) / 180;
+                const mapCenterPx = map.latLngToContainerPoint(map.getCenter());
+                const unrotatedPt = L.point(
+                    mapCenterPx.x + (px * Math.cos(rad) - py * Math.sin(rad)),
+                    mapCenterPx.y + (px * Math.sin(rad) + py * Math.cos(rad))
+                );
+                targetLatLng = map.containerPointToLatLng(unrotatedPt);
+            }
+        
+            const { lat, lng } = targetLatLng;
             currentCenter = { lat, lng };
             cargarArbolesCercanos(lat, lng);
         });
