@@ -768,13 +768,26 @@
             const dragBar = popupEl.querySelector('.popup-drag-bar');
             if (!shell || !dragBar || dragBar.dataset.dragBound === '1') return;
             dragBar.dataset.dragBound = '1';
-
+        
             let isDragging = false;
             let startX = 0;
             let startY = 0;
             let offsetX = parseFloat(shell.dataset.dragX || '0');
             let offsetY = parseFloat(shell.dataset.dragY || '0');
-
+        
+            // Convierte un desplazamiento en píxeles de pantalla (clientX/clientY)
+            // a coordenadas locales dentro del contenedor #map rotado (-rumboActual)
+            function pantallaALocal(screenDx, screenDy) {
+                const anguloDeg = modoActual === 'gps' ? rumboActual : 0;
+                const rad = (anguloDeg * Math.PI) / 180;
+                const cos = Math.cos(rad);
+                const sin = Math.sin(rad);
+                return {
+                    x: screenDx * cos - screenDy * sin,
+                    y: screenDx * sin + screenDy * cos
+                };
+            }
+        
             function aplicarTransform(x, y) {
                 const rot = modoActual === 'gps' ? rumboActual : 0;
                 shell.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg)`;
@@ -782,9 +795,9 @@
                     tipContainer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
                 }
             }
-
+        
             aplicarTransform(offsetX, offsetY);
-
+        
             function onPointerDown(e) {
                 if (e.target.closest('.leaflet-popup-close-button')) return;
                 e.preventDefault();
@@ -795,28 +808,28 @@
                 startY = e.clientY;
                 dragBar.setPointerCapture(e.pointerId);
             }
-
+        
             function onPointerMove(e) {
                 if (!isDragging) return;
                 e.preventDefault();
                 e.stopPropagation();
-                const nextX = offsetX + (e.clientX - startX);
-                const nextY = offsetY + (e.clientY - startY);
-                aplicarTransform(nextX, nextY);
+                const localDelta = pantallaALocal(e.clientX - startX, e.clientY - startY);
+                aplicarTransform(offsetX + localDelta.x, offsetY + localDelta.y);
             }
-
+        
             function onPointerUp(e) {
                 if (!isDragging) return;
                 isDragging = false;
-                offsetX += e.clientX - startX;
-                offsetY += e.clientY - startY;
+                const localDelta = pantallaALocal(e.clientX - startX, e.clientY - startY);
+                offsetX += localDelta.x;
+                offsetY += localDelta.y;
                 shell.dataset.dragX = String(offsetX);
                 shell.dataset.dragY = String(offsetY);
                 if (dragBar.hasPointerCapture(e.pointerId)) {
                     dragBar.releasePointerCapture(e.pointerId);
                 }
             }
-
+        
             dragBar.addEventListener('pointerdown', onPointerDown);
             dragBar.addEventListener('pointermove', onPointerMove);
             dragBar.addEventListener('pointerup', onPointerUp);
